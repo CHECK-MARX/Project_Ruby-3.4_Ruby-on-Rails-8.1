@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+destination="${1:?Specify a new output directory}"
+if [[ -e "$destination" || -L "$destination" ]]; then
+  printf 'The output directory already exists.\n' >&2
+  exit 1
+fi
+mkdir -p -- "$destination"
+git -C "$destination" init --initial-branch=main
+git -C "$destination" config user.name 'Code Universe Fixture'
+git -C "$destination" config user.email 'fixture@example.test'
+printf 'def value = 1\n' > "$destination/changed.rb"
+printf 'def removed = true\n' > "$destination/removed.rb"
+git -C "$destination" add -- changed.rb removed.rb
+git -C "$destination" -c core.hooksPath=/dev/null commit -m 'Initial fixture'
+printf 'def value = 2\n' > "$destination/changed.rb"
+printf 'def added = true\n' > "$destination/added.rb"
+git -C "$destination" rm -- removed.rb
+git -C "$destination" add -- changed.rb added.rb
+git -C "$destination" -c core.hooksPath=/dev/null commit -m 'Update fixture'

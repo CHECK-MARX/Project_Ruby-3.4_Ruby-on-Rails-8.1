@@ -1,0 +1,39 @@
+<% content_for :title, "プロジェクト" %>
+<div class="page-heading">
+  <h1>プロジェクト</h1>
+  <% if Current.user.admin? %>
+    <%= link_to "プロジェクトを作成", new_project_path, class: "button primary", data: { turbo: false } %>
+  <% end %>
+</div>
+
+<%= form_with url: projects_path, method: :get, class: "toolbar" do |form| %>
+  <%= form.label :q, "プロジェクト名", class: "sr-only" %>
+  <%= form.search_field :q, value: @query, placeholder: "プロジェクト名で検索" %>
+  <%= form.submit "検索", class: "button" %>
+<% end %>
+
+<% if @projects.empty? %>
+  <section class="panel empty">
+    <p><%= @query.present? ? "一致するプロジェクトがありません。" : "プロジェクトが登録されていません。" %></p>
+    <% if @query.blank? && Current.user.admin? %>
+      <p>ローカルフォルダー、ZIP、登録済みディレクトリからプロジェクトを作成できます。</p>
+    <% end %>
+  </section>
+<% else %>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>プロジェクト名</th><th>入力元</th><th>最終解析</th><th>状態</th></tr></thead>
+      <tbody>
+        <% @projects.each do |project| %>
+          <% snapshot = project.latest_snapshot %>
+          <tr>
+            <th scope="row"><%= link_to project.name, project_path(project) %></th>
+            <td><%= source_label(project) %></td>
+            <td><%= snapshot ? display_time(snapshot.created_at) : "—" %></td>
+            <td><%= snapshot ? status_label(snapshot) : "未解析" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

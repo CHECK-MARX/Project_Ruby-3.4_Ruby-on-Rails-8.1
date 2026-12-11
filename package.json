@@ -1,0 +1,28 @@
+{
+  "name": "code-universe",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "packageManager": "yarn@1.22.22",
+  "scripts": {
+    "test": "node --test test/frontend/*.test.mjs",
+    "lint": "eslint app/javascript test/frontend test/compatibility test/system test/performance/*.cjs playwright.config.js",
+    "test:compatibility": "playwright test test/compatibility",
+    "build": "esbuild app/javascript/application.js --bundle --format=esm --target=es2022 --minify --outdir=app/assets/builds"
+  },
+  "dependencies": {
+    "3d-force-graph": "1.80.3",
+    "@hotwired/stimulus": "3.2.2",
+    "@hotwired/turbo": "8.0.23",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.15.0"
+  }
+}

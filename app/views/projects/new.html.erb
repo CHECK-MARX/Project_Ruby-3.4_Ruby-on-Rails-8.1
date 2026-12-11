@@ -1,0 +1,48 @@
+<% content_for :title, "プロジェクトを作成" %>
+<% input_kind = params[:input] == "folder" ? "folder" : (params.dig(:project, :source_kind).presence || @project.source_kind || "folder") %>
+<%= link_to "プロジェクト一覧", projects_path, class: "breadcrumb" %>
+<div class="page-heading"><h1>プロジェクトを作成</h1></div>
+
+<%= form_with model: @project, url: projects_path, multipart: true, class: "panel stack form-panel", data: {
+  turbo: false, controller: "project-source"
+} do |form| %>
+  <% if @project.errors.any? %>
+    <ul class="flash alert" role="alert">
+      <% @project.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+    </ul>
+  <% end %>
+  <div class="field">
+    <%= form.label :source_kind, "入力元" %>
+    <%= form.select :source_kind, [["ローカルフォルダー", "folder"], ["ZIP ファイル", "archive"], ["登録済みディレクトリ", "mounted"]],
+      { selected: input_kind },
+      data: { project_source_target: "kind", action: "change->project-source#changeKind" } %>
+  </div>
+  <%= tag.div class: "field", hidden: input_kind != "folder", data: { project_source_target: "pane", source_kind: "folder" } do %>
+    <div><%= link_to "Windows のフォルダーを選択", "codeuniverse-folder:choose", class: "button", data: { turbo: false } %></div>
+    <%= form.label :windows_folder_id, "接続済みの Windows フォルダー" %>
+    <%= form.select :windows_folder_id, SourceImport::WindowsFolders.choices.map { |folder| [folder.name, folder.id] },
+      { include_blank: "フォルダーを選択してください", selected: params.dig(:project, :windows_folder_id) || params[:windows_folder_id] },
+      required: true, disabled: input_kind != "folder", data: { project_source_target: "folder", action: "change->project-source#changeFolder" } %>
+    <p class="muted">Windows で許可したフォルダーを、元の場所から読み取り専用で解析します。</p>
+  <% end %>
+  <%= tag.div class: "field", hidden: input_kind != "archive", data: { project_source_target: "pane", source_kind: "archive" } do %>
+    <%= label_tag :archive_file, "ZIP ファイル" %>
+    <%= file_field_tag :archive_file, accept: ".zip,application/zip", disabled: input_kind != "archive" %>
+  <% end %>
+  <%= tag.div class: "field", hidden: input_kind != "mounted", data: { project_source_target: "pane", source_kind: "mounted" } do %>
+    <%= form.label :source_id, "登録済みディレクトリ" %>
+    <%= form.select :source_id, @sources.map { |source| [source.name, source.id] },
+      { include_blank: "選択してください", selected: params.dig(:project, :source_id) }, disabled: input_kind != "mounted" %>
+    <%= link_to "フォルダーを登録する", admin_settings_path(anchor: "mounted-sources") %>
+  <% end %>
+  <div class="field">
+    <%= form.label :name, "プロジェクト名" %>
+    <%= form.text_field :name, required: true, maxlength: 120, data: { project_source_target: "name" } %>
+  </div>
+  <div class="field">
+    <%= label_tag "header-language", ".h ヘッダーの言語" %>
+    <%= select_tag "project[language_overrides][.h]",
+      options_for_select([["C", "c"], ["C++", "cpp"]], @project.language_overrides.fetch(".h", "c")), id: "header-language" %>
+  </div>
+  <div><%= form.submit "作成", class: "button primary" %></div>
+<% end %>

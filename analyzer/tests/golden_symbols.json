@@ -1,0 +1,11 @@
+{
+  "models/user.rb": [["module", "Accounts", 1], ["class", "Accounts::User", 2], ["method", "Accounts::User#active?", 3]],
+  "services/UserService.java": [["class", "services.UserService", 5], ["method", "services.UserService.find", 6]],
+  "c/main.c": [["struct", "Item", 2], ["function", "hello", 3]],
+  "cpp/order.cpp": [["namespace", "Shop", 2], ["class", "Shop::Order", 3], ["method", "Shop::Order::total", 4]],
+  "csharp/User.cs": [["namespace", "Demo", 2], ["class", "Demo.Account", 3], ["method", "Demo.Account.SignIn", 4]],
+  "python/user.py": [["class", "User", 3], ["method", "User.save", 4], ["function", "User.save.inner", 5]],
+  "javascript/app.jsx": [["class", "App", 2], ["method", "App.render", 3], ["function", "open", 5]],
+  "typescript/app.tsx": [["interface", "Props", 2], ["type", "Item", 3], ["class", "App", 4], ["function", "Hello", 5]],
+  "rust/lib.rs": [["module", "model", 3], ["struct", "model::Point", 4], ["enum", "model::Direction", 5], ["type", "model::Count", 6], ["interface", "model::Measure", 7], ["method", "model::Measure::measure", 8], ["method", "model::<Point as Measure>::measure", 11], ["function", "run", 15]]
+}

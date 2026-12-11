@@ -1,0 +1,123 @@
+<% content_for :title, "#{@project.name} · 宇宙ビュー" %>
+<% content_for :page_class, "universe-page" %>
+<div class="universe"
+  data-controller="universe"
+  data-universe-graph-url-value="<%= graph_api_v1_snapshot_path(@snapshot) %>"
+  data-universe-nodes-url-value="<%= api_v1_snapshot_nodes_path(@snapshot) %>"
+  data-universe-source-url-value="<%= file_content_api_v1_snapshot_path(@snapshot, file_id: 'FILE_ID') %>"
+  data-universe-snapshot-id-value="<%= @snapshot.id %>"
+  data-action="keydown@window->universe#keyboard popstate@window->universe#restore">
+  <div class="universe-heading">
+    <div>
+      <%= link_to @project.name, project_path(@project), class: "breadcrumb" %>
+      <h1>宇宙ビュー</h1>
+    </div>
+    <div class="toolbar universe-tools">
+      <label for="universe-snapshot">スナップショット</label>
+      <select id="universe-snapshot" data-action="change->universe#changeSnapshot">
+        <% @snapshots.each do |snapshot| %>
+          <option value="<%= universe_snapshot_path(snapshot) %>" <%= "selected" if snapshot == @snapshot %>>
+            #<%= snapshot.id %> · <%= display_time(snapshot.created_at) %>
+          </option>
+        <% end %>
+      </select>
+      <button class="button" type="button" data-action="universe#resetCamera">視点リセット</button>
+      <button class="button subtle" type="button" data-universe-target="motion" data-action="universe#toggleMotion" aria-pressed="false">アニメーションを停止</button>
+    </div>
+  </div>
+
+  <div class="universe-grid">
+    <aside class="panel universe-sidebar" aria-label="検索と絞り込み">
+      <div class="field">
+        <label for="universe-search">シンボル・パス検索 <kbd>/</kbd></label>
+        <input id="universe-search" type="search" maxlength="120" autocomplete="off" placeholder="関数名・ファイル名"
+          data-universe-target="search" data-action="input->universe#search">
+      </div>
+      <div class="filter-group">
+        <div class="field">
+          <label for="universe-language">言語</label>
+          <select id="universe-language" data-action="change->universe#filter" data-universe-target="language">
+            <option value="">すべての言語</option>
+            <% language_labels.each do |id, name| %>
+              <option value="<%= id %>"><%= name %></option>
+            <% end %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="universe-kind">ノード種別</label>
+          <select id="universe-kind" data-action="change->universe#filter" data-universe-target="kind">
+            <option value="">すべての種別</option>
+            <% node_kind_labels.each do |id, name| %>
+              <option value="<%= id %>"><%= name %></option>
+            <% end %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="universe-edge-kind">エッジ種別</label>
+          <select id="universe-edge-kind" data-action="change->universe#filter" data-universe-target="edge">
+            <option value="">すべての関係</option>
+            <option value="contains">包含</option>
+            <option value="imports">参照</option>
+            <option value="inherits">継承</option>
+          </select>
+        </div>
+        <div class="field" data-universe-target="severityField" hidden>
+          <label for="universe-severity">重大度</label>
+          <select id="universe-severity" data-universe-target="severity" data-action="change->universe#filter">
+            <option value="">すべての重大度</option>
+            <% Finding::SEVERITIES.each do |severity| %><option value="<%= severity %>"><%= severity_label(severity) %></option><% end %>
+          </select>
+        </div>
+        <button type="button" class="button subtle" data-action="universe#resetFilters">絞り込みをクリア</button>
+      </div>
+      <h2>プロジェクトツリー</h2>
+      <div class="node-tree" data-universe-target="tree" aria-live="polite">読み込み中…</div>
+    </aside>
+
+    <section class="panel universe-center" aria-label="コード構造">
+      <div class="toolbar graph-toolbar">
+        <label for="universe-mode">表示モード</label>
+        <select id="universe-mode" data-universe-target="mode" data-action="change->universe#changeMode">
+          <option value="structure">構造</option><option value="warnings">警告</option><option value="diff">差分</option>
+        </select>
+        <div data-universe-target="compareField" hidden>
+          <label for="universe-from">比較元</label>
+          <select id="universe-from" data-universe-target="from" data-action="change->universe#filter">
+            <option value="">選択してください</option>
+            <% @snapshots.reject { |snapshot| snapshot == @snapshot }.each do |snapshot| %><option value="<%= snapshot.id %>">#<%= snapshot.id %></option><% end %>
+          </select>
+        </div>
+        <label for="universe-level">表示階層</label>
+        <select id="universe-level" data-universe-target="level" data-action="change->universe#changeLevel">
+          <option value="file">全体 · ファイル</option>
+          <option value="directory">部分 · ディレクトリ</option>
+          <option value="symbol">詳細 · シンボル</option>
+        </select>
+        <button type="button" class="button subtle" data-universe-target="viewSwitch" data-action="universe#switchView">一覧表示</button>
+      </div>
+      <div id="universe-canvas" class="universe-canvas" data-universe-target="canvas"
+        aria-label="ソースコードの3Dグラフ"></div>
+      <div class="fallback-view" data-universe-target="fallback" hidden>
+        <h2>関係一覧</h2>
+        <ul data-universe-target="links"></ul>
+      </div>
+      <div class="graph-feedback">
+        <div data-universe-target="feedback" role="status">グラフを読み込んでいます…</div>
+        <button type="button" class="button subtle" data-universe-target="retry" data-action="universe#loadGraph" hidden>再試行</button>
+      </div>
+      <div class="language-legend" aria-label="言語の凡例">
+        <% language_labels.each do |id, name| %>
+          <span><i class="language-dot <%= id %>" aria-hidden="true"></i><%= name %></span>
+        <% end %>
+      </div>
+      <noscript><p>3Dと一覧の操作には JavaScript が必要です。</p></noscript>
+    </section>
+
+    <aside id="universe-inspector" class="panel universe-inspector" aria-label="詳細インスペクター">
+      <h2>詳細インスペクター</h2>
+      <%= link_to "SARIF 検出結果", findings_snapshot_path(@snapshot), class: "breadcrumb" %>
+      <div data-universe-target="inspector" aria-live="polite"><p class="muted">ノードを選択してください。</p></div>
+    </aside>
+  </div>
+  <%= render "shared/history", project: @project, history: @history, error: @history_error if @project.mounted? %>
+</div>

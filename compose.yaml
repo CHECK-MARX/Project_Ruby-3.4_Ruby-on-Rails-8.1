@@ -1,0 +1,78 @@
+name: code-universe
+
+x-app: &app
+  image: code-universe:1.0
+  build:
+    context: .
+    target: production
+  environment:
+    RAILS_ENV: production
+    DATABASE_URL: "postgresql://code_universe:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/code_universe"
+    SECRET_KEY_BASE: "${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env}"
+    APP_HOST: "${APP_HOST:-localhost,127.0.0.1}"
+    FORCE_SSL: "${FORCE_SSL:-true}"
+    ASSUME_SSL: "${ASSUME_SSL:-false}"
+    CODE_UNIVERSE_ARCHIVE_LIMIT: "${CODE_UNIVERSE_ARCHIVE_LIMIT:-104857600}"
+    CODE_UNIVERSE_TOTAL_SOURCE_LIMIT: "${CODE_UNIVERSE_TOTAL_SOURCE_LIMIT:-524288000}"
+    CODE_UNIVERSE_FILE_LIMIT: "${CODE_UNIVERSE_FILE_LIMIT:-20000}"
+    CODE_UNIVERSE_SINGLE_FILE_LIMIT: "${CODE_UNIVERSE_SINGLE_FILE_LIMIT:-2097152}"
+    CODE_UNIVERSE_ANALYZER_TIMEOUT: "${CODE_UNIVERSE_ANALYZER_TIMEOUT:-120}"
+    CODE_UNIVERSE_GRAPH_NODE_LIMIT: "${CODE_UNIVERSE_GRAPH_NODE_LIMIT:-3000}"
+  depends_on:
+    db:
+      condition: service_healthy
+  init: true
+  restart: unless-stopped
+  volumes:
+    - snapshots:/var/lib/code-universe
+    - type: bind
+      source: "${REPOS_PATH:-./repos}"
+      target: /repos
+      read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=320m,mode=1777
+    - /app/tmp:rw,noexec,nosuid,size=32m,uid=10001,gid=10001,mode=0700
+  read_only: true
+
+services:
+  web:
+    <<: *app
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"]
+    networks: [frontend, private]
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit(Net::HTTP.get_response(URI('http://127.0.0.1:3000/up')).code == '200' ? 0 : 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  jobs:
+    <<: *app
+    command: ["bundle", "exec", "ruby", "bin/jobs", "start"]
+    networks: [private]
+    cpus: 2.0
+    mem_limit: 1g
+    pids_limit: 128
+  db:
+    image: postgres:16.15-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: code_universe
+      POSTGRES_DB: code_universe
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U code_universe -d code_universe"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+networks:
+  frontend:
+  private:
+    internal: true
+
+volumes:
+  snapshots:
+  postgres_data:

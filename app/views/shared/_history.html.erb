@@ -1,0 +1,31 @@
+<section class="supplement">
+  <h2>Git 履歴</h2>
+  <% if error.present? || history.blank? %>
+    <div class="panel empty"><%= error.presence || "表示できるコミット履歴がありません。" %></div>
+  <% else %>
+    <div class="panel table-scroll timeline">
+      <table>
+        <thead><tr><th>コミット</th><th>件名</th><th>作成日時</th><th>解析</th></tr></thead>
+        <tbody>
+          <% history.each do |commit| %>
+            <tr>
+              <td><code title="<%= commit[:commit_sha] %>"><%= commit[:commit_sha].first(12) %></code></td>
+              <td><%= commit[:subject] %></td>
+              <td><%= display_time(Time.iso8601(commit[:authored_at])) %></td>
+              <td>
+                <% if commit[:snapshot_id] %>
+                  <%= link_to "宇宙ビュー", universe_snapshot_path(commit[:snapshot_id]) %>
+                <% elsif Current.user.admin? %>
+                  <%= button_to "このコミットを解析", project_snapshots_path(project), class: "button subtle",
+                    params: { request_key: SecureRandom.uuid, revision: commit[:commit_sha] } %>
+                <% else %>
+                  <span class="muted">未解析</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>

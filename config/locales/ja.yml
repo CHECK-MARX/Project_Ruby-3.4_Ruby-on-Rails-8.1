@@ -1,0 +1,16 @@
+ja:
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: "を入力してください"
+      invalid: "が無効です"
+      taken: "は既に使用されています"
+      too_long: "は%{count}文字以内で入力してください"
+      too_short: "は%{count}文字以上で入力してください"
+  activerecord:
+    attributes:
+      user:
+        email_address: "メールアドレス"
+        password: "パスワード"
+      project:
+        name: "プロジェクト名"

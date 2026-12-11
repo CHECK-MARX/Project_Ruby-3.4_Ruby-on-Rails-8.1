@@ -1,0 +1,22 @@
+.supplement { margin-top: 1.45rem; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.row-actions form, .row-actions .button { margin: 0; }
+.row-actions .button { min-height: 2rem; padding: 0.25rem 0.5rem; }
+.button.danger, .danger { color: var(--danger); }
+.project-danger { margin-top: 1.65rem; display: flex; justify-content: flex-end; }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.metric { padding: 0.85rem 1rem; display: grid; gap: 0.2rem; }
+.metric span { color: var(--muted); font-size: 0.85rem; }
+.metric strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.timeline { max-height: 450px; }
+.change-label, .severity { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 0.4rem; background: var(--surface-raised); font-size: 0.85rem; }
+.added { color: #a8ceff; }
+.modified, .severity.medium { color: var(--warning); }
+.deleted, .severity.critical, .severity.high { color: var(--danger); }
+.import-history { padding: 0.75rem 1rem; margin-bottom: 1rem; }
+summary { cursor: pointer; }
+.directory-picker { padding: 0.65rem 0.85rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+.directory-entries { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
+.directory-entries a { display: block; padding: 0.25rem 0; }
+.account-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.account-list .toolbar { margin-bottom: 0; }

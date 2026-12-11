@@ -1,0 +1,15 @@
+<% content_for :title, "ログイン" %>
+<section class="login-panel panel">
+  <h1>ログイン</h1>
+  <%= form_with url: session_path, class: "stack" do |form| %>
+    <div class="field">
+      <%= form.label :email_address, "メールアドレス" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username" %>
+    </div>
+    <div class="field">
+      <%= form.label :password, "パスワード" %>
+      <%= form.password_field :password, required: true, autocomplete: "current-password" %>
+    </div>
+    <%= form.submit "ログイン", class: "button primary" %>
+  <% end %>
+</section>

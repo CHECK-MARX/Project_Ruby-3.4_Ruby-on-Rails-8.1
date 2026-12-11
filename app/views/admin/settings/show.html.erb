@@ -1,0 +1,95 @@
+<% content_for :title, "管理設定" %>
+<%= link_to "プロジェクト一覧", projects_path, class: "breadcrumb" %>
+<div class="page-heading"><h1>管理設定</h1></div>
+
+<section>
+  <h2>過去24時間の運用状況</h2>
+  <div class="metric-grid admin-metrics">
+    <% { requests: "解析要求", completed: "成功", partial: "部分成功", failed: "失敗",
+      average_seconds: "平均解析時間（秒）", unresolved_pct: "未解決参照（%）", scan_imports: "SARIF 取込" }.each do |key, label| %>
+      <div class="panel metric"><span><%= label %></span><strong><%= @metrics[key] || "—" %></strong></div>
+    <% end %>
+    <div class="panel metric"><span>ストレージ使用量</span><strong><%= number_to_human_size(@metrics[:total_bytes]) %></strong></div>
+  </div>
+</section>
+
+<section class="panel form-panel supplement">
+  <h2>保存期間と容量</h2>
+  <%= form_with url: retention_admin_settings_path, method: :patch, class: "toolbar" do |form| %>
+    <%= form.label :retention_days, "Snapshot 保存日数" %>
+    <%= form.number_field :retention_days, value: @settings.retention_days, min: 1, max: 365, required: true %>
+    <%= form.submit "更新", class: "button" %>
+  <% end %>
+  <dl class="node-metadata">
+    <dt>ZIP 上限</dt><dd><%= number_to_human_size(SourceImport::Limits.archive_bytes) %></dd>
+    <dt>展開上限</dt><dd><%= number_to_human_size(SourceImport::Limits.total_bytes) %></dd>
+    <dt>ファイル数・単一サイズ</dt><dd><%= number_with_delimiter(SourceImport::Limits.file_count) %> 件 · <%= number_to_human_size(SourceImport::Limits.single_bytes) %></dd>
+    <dt>解析制限時間</dt><dd><%= SourceImport::Limits.analyzer_seconds %> 秒</dd>
+  </dl>
+</section>
+
+<section id="mounted-sources" class="panel form-panel supplement">
+  <h2>登録済みソース</h2>
+  <p class="row-actions"><%= link_to "ローカルフォルダーを選ぶ", new_project_path(input: "folder"), class: "button" %></p>
+  <% if @sources.any? %>
+    <ul>
+      <% @sources.each do |source| %><li><strong><%= source.name %></strong> · <code><%= source.relative_path %></code></li><% end %>
+    </ul>
+  <% end %>
+  <%= form_with scope: :mounted_source, url: register_source_admin_settings_path, class: "stack", data: { controller: "directory-picker" } do |form| %>
+    <div class="field"><%= form.label :name, "ソース名" %><%= form.text_field :name, required: true, maxlength: 120 %></div>
+    <div class="field"><%= form.label :relative_path, "許可済みルートからの相対パス" %>
+      <%= form.text_field :relative_path, required: true, maxlength: 1024, placeholder: "team/sample-history", data: { directory_picker_target: "path" } %>
+      <details class="directory-picker" data-directory-picker-target="browser">
+        <summary>許可済みフォルダーを選ぶ</summary>
+        <%= turbo_frame_tag "mounted-source-directories", src: directories_admin_settings_path, loading: :lazy do %>
+          <p class="muted">フォルダーを読み込んでいます…</p>
+        <% end %>
+      </details>
+    </div>
+    <div><%= form.submit "ソースを登録", class: "button primary" %></div>
+  <% end %>
+</section>
+
+<section class="panel form-panel supplement">
+  <h2>アカウント</h2>
+  <%= form_with scope: :user, url: create_user_admin_settings_path, class: "stack" do |form| %>
+    <div class="field"><%= form.label :email_address, "メールアドレス" %><%= form.email_field :email_address, required: true, autocomplete: "off" %></div>
+    <div class="field"><%= form.label :password, "初期パスワード（12文字以上）" %>
+      <%= form.password_field :password, required: true, minlength: 12, autocomplete: "new-password" %></div>
+    <div class="field"><%= form.label :role, "ロール" %><%= form.select :role, [["閲覧者", "viewer"], ["管理者", "admin"]] %></div>
+    <div><%= form.submit "アカウントを作成", class: "button primary" %></div>
+  <% end %>
+  <ul class="plain-list supplement account-list">
+    <% @users.each do |user| %>
+      <li>
+        <strong><%= user.email_address %></strong>
+        <% if user == Current.user %>
+          <span class="muted">管理者 · 自分</span>
+        <% else %>
+          <%= form_with url: admin_user_path(user), method: :patch, class: "toolbar" do |form| %>
+            <%= form.label :role, "#{user.email_address} のロール", for: "user-role-#{user.id}", class: "sr-only" %>
+            <%= form.select :role, [["閲覧者", "viewer"], ["管理者", "admin"]], { selected: user.role }, id: "user-role-#{user.id}" %>
+            <%= form.submit "ロールを変更", class: "button" %>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<section class="supplement">
+  <h2>操作履歴</h2>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>時刻</th><th>操作者</th><th>操作</th><th>対象</th></tr></thead>
+      <tbody>
+        <% @audit.each do |event| %>
+          <tr><td><%= display_time(event.created_at) %></td><td><%= event.actor&.email_address || "ジョブ" %></td>
+            <td><code><%= event.action %></code></td><td><%= event.target_type %> #<%= event.target_id %></td></tr>
+        <% end %>
+        <% if @audit.empty? %><tr><td colspan="4">操作履歴はまだありません。</td></tr><% end %>
+      </tbody>
+    </table>
+  </div>
+</section>

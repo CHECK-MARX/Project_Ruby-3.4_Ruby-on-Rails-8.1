@@ -1,0 +1,44 @@
+<% content_for :title, "スナップショット比較" %>
+<%= link_to @project.name, project_path(@project), class: "breadcrumb" %>
+<div class="page-heading"><h1>スナップショット比較</h1></div>
+<% if @snapshots.size < 2 %>
+  <div class="panel empty">比較には解析済みのスナップショットが2件必要です。</div>
+<% else %>
+  <%= form_with url: compare_project_path(@project), method: :get, class: "toolbar" do |form| %>
+    <%= form.label :from, "比較元" %>
+    <%= form.select :from, @snapshots.map { |snap| ["##{snap.id} · #{display_time(snap.created_at)}", snap.id] }, selected: @from %>
+    <%= form.label :to, "比較先" %>
+    <%= form.select :to, @snapshots.map { |snap| ["##{snap.id} · #{display_time(snap.created_at)}", snap.id] }, selected: @to %>
+    <%= form.submit "比較する", class: "button primary" %>
+  <% end %>
+  <% if @comparison %>
+    <div class="metric-grid">
+      <% { "added" => "追加", "modified" => "変更", "deleted" => "削除" }.each do |key, label| %>
+        <div class="panel metric"><span><%= label %></span><strong><%= @comparison[:summary][key] %></strong></div>
+      <% end %>
+    </div>
+    <div class="toolbar">
+      <%= link_to "差分を3Dで表示", universe_snapshot_path(@comparison[:to_snapshot_id], mode: "diff", from: @comparison[:from_snapshot_id]), class: "button" %>
+    </div>
+    <div class="panel table-scroll">
+      <table>
+        <thead><tr><th>変更</th><th>種類</th><th>名前</th><th>パス</th></tr></thead>
+        <tbody>
+          <% @comparison[:changes].first(500).each do |change| %>
+            <% deleted = change[:change] == "deleted" %>
+            <tr>
+              <td><span class="change-label <%= change[:change] %>"><%= { "added" => "追加", "modified" => "変更", "deleted" => "削除" }.fetch(change[:change]) %></span></td>
+              <td><%= node_kind_labels[change[:kind]] %></td>
+              <td><%= link_to change[:label], universe_snapshot_path(
+                deleted ? @comparison[:from_snapshot_id] : @comparison[:to_snapshot_id],
+                node: deleted ? change[:previous_node_id] : change[:node_id]) %></td>
+              <td><code><%= change[:path] %></code></td>
+            </tr>
+          <% end %>
+          <% if @comparison[:changes].empty? %><tr><td colspan="4">差分はありません。</td></tr><% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @comparison[:changes].size > 500 %><p class="muted">先頭500件を表示しています。</p><% end %>
+  <% end %>
+<% end %>

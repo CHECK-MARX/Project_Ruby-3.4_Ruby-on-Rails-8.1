@@ -1,0 +1,66 @@
+<% content_for :title, "SARIF 検出結果" %>
+<%= link_to @snapshot.project.name, project_path(@snapshot.project), class: "breadcrumb" %>
+<div class="page-heading">
+  <div><h1>SARIF 検出結果</h1><p class="muted">スナップショット #<%= @snapshot.id %></p></div>
+  <%= link_to "警告を3Dで表示", universe_snapshot_path(@snapshot, mode: "warnings"), class: "button" %>
+</div>
+<% if Current.user.admin? %>
+  <%= form_with url: sarif_imports_snapshot_path(@snapshot), multipart: true, data: { turbo: false }, class: "toolbar" do |form| %>
+    <%= label_tag :sarif_file, "SARIF 2.1.0 ファイル" %>
+    <%= file_field_tag :sarif_file, required: true, accept: ".sarif,.json,application/json" %>
+    <%= form.submit "取り込む", class: "button primary" %>
+  <% end %>
+<% end %>
+<% if @scans.any? %>
+  <details class="panel import-history">
+    <summary>取り込み履歴</summary>
+    <ul>
+      <% @scans.each do |scan| %>
+        <li><%= scan.filename %> · <%= display_time(scan.created_at) %> ·
+          <%= { "queued" => "キュー待ち", "importing" => "取り込み中", "completed" => "完了", "failed" => "失敗" }.fetch(scan.status) %>
+          <% if scan.error_code.present? %><code><%= scan.error_code %></code><% end %>
+        </li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>
+
+<% if @status != "imported" %>
+  <div class="panel empty" role="status"><%= @status == "not_imported" ? "診断未取込" : "このSARIFには検出なし" %></div>
+<% else %>
+  <%= form_with url: findings_snapshot_path(@snapshot), method: :get, class: "toolbar" do |form| %>
+    <%= form.label :severity, "重大度" %>
+    <%= form.select :severity, Finding::SEVERITIES.map { |severity| [severity_label(severity), severity] },
+      { include_blank: "すべて", selected: @severity } %>
+    <%= form.submit "絞り込む", class: "button" %>
+  <% end %>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>重大度</th><th>ルール / ツール</th><th>検出メッセージ</th><th>位置</th><th>取込時刻</th></tr></thead>
+      <tbody>
+        <% @findings.first(50).each do |finding| %>
+          <tr>
+            <td><span class="severity <%= finding.severity %>"><%= severity_label(finding.severity) %></span></td>
+            <td><strong><%= finding.rule_id %></strong><br><small class="muted"><%= finding.provider %></small></td>
+            <td><%= finding.message %></td>
+            <td>
+              <% node_id = finding.code_node_id || @file_nodes[finding.source_file_id] %>
+              <% if node_id %>
+                <%= link_to [finding.path, finding.line].compact.join(":"), universe_snapshot_path(@snapshot,
+                  mode: "warnings", node: Graph::Serializer.graph_id(node_id), line: finding.line) %>
+              <% else %>
+                <span class="muted">未マッピング</span>
+              <% end %>
+            </td>
+            <td><%= display_time(finding.created_at) %></td>
+          </tr>
+        <% end %>
+        <% if @findings.empty? %><tr><td colspan="5">条件に一致する検出がありません。</td></tr><% end %>
+      </tbody>
+    </table>
+  </div>
+  <div class="toolbar supplement">
+    <%= link_to "前のページ", findings_snapshot_path(@snapshot, page: @page - 1, severity: @severity) if @page > 1 %>
+    <%= link_to "次のページ", findings_snapshot_path(@snapshot, page: @page + 1, severity: @severity) if @findings.size > 50 %>
+  </div>
+<% end %>

@@ -1,0 +1,25 @@
+<%= turbo_frame_tag "mounted-source-directories" do %>
+  <% if @directory_unavailable %>
+    <p role="alert">フォルダーを開けませんでした。</p>
+    <%= link_to "ルートに戻る", directories_admin_settings_path %>
+  <% else %>
+    <p>現在のフォルダー <code><%= @directory || "許可済みルート" %></code></p>
+    <% if @directory %>
+      <div class="row-actions">
+        <%= link_to "親フォルダーへ", directories_admin_settings_path(directory: @parent) %>
+        <%= button_tag "このフォルダーを選択", type: :button, class: "button", data: {
+          action: "directory-picker#choose", directory_path: @directory
+        } %>
+      </div>
+    <% end %>
+    <% if @entries.any? %>
+      <ul class="directory-entries" aria-label="子フォルダー">
+        <% @entries.each do |name, path| %>
+          <li><%= link_to name, directories_admin_settings_path(directory: path), data: { turbo_prefetch: false } %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="muted"><%= @directory ? "子フォルダーはありません。" : "許可済みルートにフォルダーがありません。" %></p>
+    <% end %>
+  <% end %>
+<% end %>

@@ -1,0 +1,76 @@
+<% content_for :title, @project.name %>
+<%= link_to "プロジェクト一覧", projects_path, class: "breadcrumb" %>
+<div class="page-heading">
+  <div><h1><%= @project.name %></h1><p class="muted"><%= source_label(@project) %></p></div>
+  <div class="toolbar">
+    <%= link_to "スナップショットを比較", compare_project_path(@project), class: "button" %>
+    <% if Current.user.admin? && @archive_available %>
+      <%= button_to "解析を開始", project_snapshots_path(@project), params: { request_key: @request_key }, class: "button primary" %>
+    <% end %>
+  </div>
+</div>
+<% if @project.archive? && !@archive_available && Current.user.admin? %>
+  <%= form_with url: replace_archive_project_path(@project), multipart: true, data: { turbo: false }, class: "toolbar" do |form| %>
+    <%= label_tag :replacement_archive, "再登録するZIP" %>
+    <%= file_field_tag :archive_file, id: "replacement_archive", required: true, accept: ".zip" %>
+    <%= form.submit "ZIP を登録", class: "button" %>
+  <% end %>
+<% end %>
+<h2>スナップショット</h2>
+<% if @snapshots.empty? %>
+  <div class="panel empty">解析履歴がありません。</div>
+<% else %>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>スナップショット</th><th>状態</th><th>進捗</th><th>実行時刻</th><th>表示</th></tr></thead>
+      <tbody>
+        <% @snapshots.each do |snapshot| %>
+          <tr <% if snapshot.active? %>data-controller="snapshot-status" data-snapshot-status-url-value="<%= api_v1_snapshot_path(snapshot) %>"<% end %>>
+            <th scope="row">#<%= snapshot.id %><% if snapshot.revision %><br><code><%= snapshot.revision.first(10) %></code><% end %></th>
+            <td><%= status_label(snapshot) %><% if snapshot.error_code.present? %> <code><%= snapshot.error_code %></code><% end %></td>
+            <td>
+              <progress max="100" value="<%= snapshot.progress %>" aria-label="解析進捗" data-snapshot-status-target="progress"></progress>
+              <span data-snapshot-status-target="percent"><%= snapshot.progress %>%</span>
+              <small class="muted current-file" data-snapshot-status-target="description"><%= snapshot.stats["current_file"] %></small>
+            </td>
+            <td><%= display_time(snapshot.created_at) %></td>
+            <td>
+              <div class="row-actions">
+                <% if snapshot.ready? %>
+                  <%= link_to "宇宙ビュー", universe_snapshot_path(snapshot) %>
+                  <%= link_to "SARIF", findings_snapshot_path(snapshot) %>
+                  <%= link_to "JSON", export_api_v1_snapshot_path(snapshot, format: :json) %>
+                  <%= link_to "CSV", export_api_v1_snapshot_path(snapshot, format: :csv) %>
+                <% end %>
+                <% if Current.user.admin? && !snapshot.active? %>
+                  <%= button_to(snapshot.failed? ? "再試行" : "強制再解析", project_snapshots_path(@project),
+                    params: { request_key: SecureRandom.uuid, revision: snapshot.revision, force: true }, class: "button subtle") %>
+                  <%= button_to "削除", snapshot_path(snapshot), method: :delete, class: "button subtle danger",
+                    form: { data: { turbo_confirm: "このスナップショットを削除しますか？" } } %>
+                <% end %>
+              </div>
+              <% if snapshot.ready? %>
+                <small class="muted">診断 <%= snapshot.stats.fetch("diagnostic_count", 0) %> · 未解決 <%= snapshot.stats.fetch("unresolved_reference_count", 0) %> · 対象外 <%= snapshot.stats.fetch("unsupported_count", 0) %></small>
+                <% if snapshot.stats.fetch("diagnostic_count", 0).positive? %>
+                  <details><summary>解析診断を表示</summary><ul>
+                    <% snapshot.parse_diagnostics.order(:id).limit(25).each do |entry| %>
+                      <li><code><%= [entry.path, entry.line].compact.join(":") %></code> <%= entry.message %></li>
+                    <% end %>
+                  </ul></details>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<%= render "shared/history", project: @project, history: @history, error: @history_error if @project.mounted? %>
+<% if Current.user.admin? %>
+  <div class="project-danger">
+    <%= button_to "プロジェクトを削除", project_path(@project), method: :delete, class: "button subtle danger",
+      form: { data: { turbo_confirm: "すべてのスナップショットを含めて削除しますか？" } } %>
+  </div>
+<% end %>

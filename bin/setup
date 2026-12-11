@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+ruby -e 'abort "Ruby 3.4.13 is required" unless RUBY_VERSION == "3.4.13"'
+node -e 'if (process.versions.node.split(".")[0] !== "22") process.exit(1)'
+bundle install
+corepack yarn install --frozen-lockfile --non-interactive
+corepack yarn build
+uv sync --project analyzer --locked --python 3.12
+uv run --project analyzer --offline --locked pytest -q analyzer/tests/test_parser_compatibility.py
+bundle exec rails db:prepare
+bundle exec ruby test/compatibility/rails_postgres.rb

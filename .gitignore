@@ -1,0 +1,17 @@
+/.bundle/
+/.env
+/compose.override.yaml
+/config/master.key
+/config/credentials/*.key
+/node_modules/
+/log/*
+/tmp/*
+/storage/*
+/app/assets/builds/*
+/.venv/
+/analyzer/.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/test-results/
+/playwright-report/

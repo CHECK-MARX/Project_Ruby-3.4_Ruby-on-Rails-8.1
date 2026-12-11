@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+: "${APP_URL:?Set APP_URL to a running Rails instance for Playwright}"
+corepack yarn build
+bundle exec rails db:prepare
+bundle exec rails test
+bundle exec rails test:system
+bundle exec rails zeitwerk:check
+bundle exec rubocop
+bundle exec brakeman --quiet
+bundle exec bundler-audit check --update
+(
+  cd analyzer
+  uv run --offline --locked pytest -q
+  uv run --offline --locked ruff check .
+)
+corepack yarn test
+corepack yarn lint
+corepack yarn playwright test

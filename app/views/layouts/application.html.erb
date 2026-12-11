@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <title><%= content_for?(:title) ? "#{yield(:title)} · Code Universe" : "Code Universe" %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "application", "universe", "admin", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "application", type: "module", "data-turbo-track": "reload" %>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <%= link_to projects_path, class: "brand" do %>
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>CODE <strong>UNIVERSE</strong></span>
+        <% end %>
+        <% if authenticated? %>
+          <nav aria-label="メインメニュー">
+            <%= link_to "プロジェクト", projects_path %>
+            <%= link_to "管理", admin_settings_path if Current.user.admin? %>
+            <span class="role"><%= Current.user.admin? ? "管理者" : "閲覧者" %></span>
+            <%= button_to "ログアウト", session_path, method: :delete, class: "button subtle" %>
+          </nav>
+        <% end %>
+      </div>
+    </header>
+    <main class="page <%= content_for?(:page_class) ? yield(:page_class) : "" %>" id="main">
+      <% flash.each do |kind, message| %>
+        <div class="flash <%= kind %>" role="<%= kind == "alert" ? "alert" : "status" %>"><%= message %></div>
+      <% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

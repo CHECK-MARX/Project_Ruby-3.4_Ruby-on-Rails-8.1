@@ -1,0 +1,21 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": { "driver": { "name": "Fixture SAST" } },
+      "results": [
+        {
+          "ruleId": "DEMO-01",
+          "level": "error",
+          "message": { "text": "<script>window.sarifExecuted = true</script>" },
+          "locations": [
+            { "physicalLocation": {
+              "artifactLocation": { "uri": "services/UserService.java" },
+              "region": { "startLine": 6 }
+            } }
+          ]
+        }
+      ]
+    }
+  ]
+}
